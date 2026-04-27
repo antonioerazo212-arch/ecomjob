@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ecomjob-config
+  namespace: ecomjob
+data:
+  SPRING_PROFILES_ACTIVE: "docker"
+  CONSUL_HOST: "consul"
+  CONSUL_PORT: "8500"
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+  MYSQL_URL: "jdbc:mysql://user-dbt:3306/user-dbt"
+  JWT_ACCESS_TOKEN_VALIDITY_SECONDS: "900"
+  JWT_REFRESH_TOKEN_VALIDITY_SECONDS: "1209600"
+  GATEWAY_AUTH_REPLENISH_RATE: "5"
+  GATEWAY_AUTH_BURST_CAPACITY: "10"
+  GATEWAY_REFRESH_REPLENISH_RATE: "10"
+  GATEWAY_REFRESH_BURST_CAPACITY: "20"

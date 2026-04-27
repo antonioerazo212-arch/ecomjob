@@ -1,0 +1,233 @@
+
+
+services:
+
+  ##################################### GATEWAY #################################
+  gateway:
+      build:
+       context: ../../gateway-service
+       dockerfile: Dockerfile
+      depends_on:
+        - user-service
+        - notification
+        - redis
+      environment:
+        - SPRING_PROFILES_ACTIVE=${PROFILE_V}
+        - CONSUL_HOST=consul
+        - CONSUL_PORT=8500
+        - REDIS_HOST=redis
+        - REDIS_PORT=6379
+        - GATEWAY_AUTH_REPLENISH_RATE=5
+        - GATEWAY_AUTH_BURST_CAPACITY=10
+        - GATEWAY_REFRESH_REPLENISH_RATE=10
+        - GATEWAY_REFRESH_BURST_CAPACITY=20
+
+      networks:
+        - app-net
+
+  ##################################### NGINX-LB #################################
+  nginx-lb:
+    image: nginx:1.27-alpine
+    restart: always
+    depends_on:
+      - gateway
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - app-net
+
+
+
+
+  ##################################### USER-DB #################################
+  user-dbt:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: dev
+      MYSQL_DATABASE: user-dbt
+      MYSQL_USER: devito
+      MYSQL_PASSWORD: devito
+    command:
+      - --default-authentication-plugin=caching_sha2_password
+      - --bind-address=0.0.0.0
+    ports:
+      - "3307:3306"
+    volumes:
+      - userdb-data:/var/lib/mysql
+    networks:
+      - app-net
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u devito -pdevito"]
+      interval: 10s
+      retries: 5
+
+  ##################################### CONSUL #################################
+  consul:
+    image: hashicorp/consul:latest
+    command: "agent -dev -client 0.0.0.0"
+    ports:
+      - "8500:8500"
+      - "8600:8600/udp"
+    networks:
+      - app-net
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "8500"]
+      interval: 10s
+      retries: 5
+
+  ##################################### REDIS #################################
+  redis:
+    image: redis:7-alpine
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - app-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 5
+
+  ##################################### REDIS-EXPORTER #################################
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.72.0
+    restart: always
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_ADDR=redis://redis:6379
+    ports:
+      - "9121:9121"
+    networks:
+      - app-net
+
+  ##################################### NODE-EXPORTER #################################
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    restart: always
+    pid: host
+    command:
+      - --path.rootfs=/host
+    volumes:
+      - /:/host:ro
+    ports:
+      - "9100:9100"
+    networks:
+      - app-net
+
+  ##################################### PROMETHEUS #################################
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: always
+    depends_on:
+      nginx-lb:
+        condition: service_started
+      gateway:
+        condition: service_started
+      user-service:
+        condition: service_started
+      notification:
+        condition: service_started
+      redis-exporter:
+        condition: service_started
+      node-exporter:
+        condition: service_started
+    volumes:
+      - ../monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    ports:
+      - "9090:9090"
+    networks:
+      - app-net
+
+  ##################################### GRAFANA #################################
+  grafana:
+    image: grafana/grafana:11.2.2
+    restart: always
+    depends_on:
+      prometheus:
+        condition: service_started
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ../monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ../monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      - app-net
+
+  ##################################### USER-SERVICE #################################
+  user-service:
+    build:
+      context: ../../user-service
+      dockerfile: Dockerfile
+    deploy:
+      replicas: 1
+
+    depends_on:
+      user-dbt:
+        condition: service_healthy
+      consul:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - SPRING_PROFILES_ACTIVE=${PROFILE_V}
+      - MYSQL_URL=jdbc:mysql://user-dbt:3306/user-dbt
+      - MYSQL_USER=devito
+      - MYSQL_PASSWORD=devito
+      - CONSUL_HOST=consul
+      - CONSUL_PORT=8500
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_ISSUER=${JWT_ISSUER}
+      - JWT_AUDIENCE=${JWT_AUDIENCE}
+      - JWT_ACCESS_TOKEN_VALIDITY_SECONDS=${JWT_ACCESS_TOKEN_VALIDITY_SECONDS}
+      - JWT_REFRESH_TOKEN_VALIDITY_SECONDS=${JWT_REFRESH_TOKEN_VALIDITY_SECONDS}
+    networks:
+      - app-net
+
+  ##################################### NOTIFICATION #################################
+  notification:
+    build:
+      context: ../../notification
+      dockerfile: Dockerfile
+    depends_on:
+      consul:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - SPRING_PROFILES_ACTIVE=${PROFILE_V}
+      - CONSUL_HOST=consul
+      - CONSUL_PORT=8500
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_ISSUER=${JWT_ISSUER}
+      - JWT_AUDIENCE=${JWT_AUDIENCE}
+    networks:
+      - app-net
+
+networks:
+  app-net:
+    driver: bridge
+
+volumes:
+  userdb-data:
+  redis-data:
+  grafana-data:

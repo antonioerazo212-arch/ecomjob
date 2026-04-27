@@ -1,0 +1,8 @@
+docker build -t ecomjob/user-service:local /home/antonio/ecomjob/user-service
+kind load docker-image ecomjob/user-service:local --name cluster-ecomjob
+kubectl -n ecomjob rollout restart deployment/user-service
+kubectl -n ecomjob logs deployment/user-service -f
+
+
+
+
