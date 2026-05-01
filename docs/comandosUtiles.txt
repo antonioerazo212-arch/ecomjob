@@ -5,4 +5,8 @@ kubectl -n ecomjob logs deployment/user-service -f
 
 
 
+docker logs -f <contenedor>          // ver logs de container
 
+docker ps -a --format "table {{.ID}}\t{{.Names}}"   //ver por nombres
+
+MinIO en local

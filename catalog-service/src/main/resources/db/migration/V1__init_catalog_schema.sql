@@ -1,0 +1,2 @@
+-- Initial catalog schema placeholder.
+-- Add catalog tables here when the product/category controllers and models are introduced.

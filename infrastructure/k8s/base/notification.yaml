@@ -38,6 +38,16 @@ spec:
                 secretKeyRef:
                   name: ecomjob-secrets
                   key: JWT_AUDIENCE
+            - name: MAIL_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: ecomjob-secrets
+                  key: MAIL_USERNAME
+            - name: MAIL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ecomjob-secrets
+                  key: MAIL_PASSWORD
           readinessProbe:
             httpGet:
               path: /actuator/health

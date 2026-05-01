@@ -55,6 +55,10 @@ spring:
           uri: lb://notification
           predicates:
             - Path=/api/v1/notification/**
+        - id: catalog-service
+          uri: lb://catalog-service
+          predicates:
+            - Path=/api/v1/catalog/**
 
 server:
   port: 8080

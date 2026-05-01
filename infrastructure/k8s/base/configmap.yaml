@@ -9,6 +9,8 @@ data:
   CONSUL_PORT: "8500"
   REDIS_HOST: "redis"
   REDIS_PORT: "6379"
+  MAIL_HOST: "smtp.gmail.com"
+  MAIL_PORT: "587"
   MYSQL_URL: "jdbc:mysql://user-dbt:3306/user-dbt"
   JWT_ACCESS_TOKEN_VALIDITY_SECONDS: "900"
   JWT_REFRESH_TOKEN_VALIDITY_SECONDS: "1209600"

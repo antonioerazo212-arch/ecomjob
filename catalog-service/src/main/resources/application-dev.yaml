@@ -1,0 +1,35 @@
+spring:
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3308/catalog-dbt}
+    username: ${MYSQL_USER:devito}
+    password: ${MYSQL_PASSWORD:devito}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  cloud:
+    consul:
+      host: ${CONSUL_HOST:localhost}
+      port: ${CONSUL_PORT:8500}
+      enabled: false
+      discovery:
+        register: false
+        prefer-ip-address: true
+        instance-id: ${spring.application.name}:${HOSTNAME:${random.value}}
+        health-check-path: /actuator/health
+        health-check-interval: 10s
+        deregister: true
+
+server:
+  port: 8083
