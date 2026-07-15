@@ -10,3 +10,27 @@ docker logs -f <contenedor>          // ver logs de container
 docker ps -a --format "table {{.ID}}\t{{.Names}}"   //ver por nombres
 
 MinIO en local
+
+
+docker stop $(docker ps -aq)  detiene  todos los contenedores docker
+
+docker rmi $(docker images -q)   elimina todas las imagenes docker
+
+
+
+sudo systemctl restart snap.docker.dockerd
+
+sudo docker rm -f 348f86c9127f
+
+docker compose -f infrastructure/docker/docker-compose.yml up -d --build user-service
+
+
+sudo docker container prune -fdocke
+
+
+cuando se rompe la red interna de docker
+docker compose -f infrastructure/docker/docker-compose.yml down --remove-orphans
+docker compose -f infrastructure/docker/docker-compose.yml up -d
+
+
+docker compose -f infrastructure/docker/docker-compose.yml up -d --build user-service

@@ -7,6 +7,7 @@ spring:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
       group-id: ${KAFKA_CONSUMER_GROUP:notification-worker}
+      enable-auto-commit: false
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
@@ -20,14 +21,36 @@ spring:
               packages: com.ecomjob.notificationworker
             value:
               default:
-                type: com.ecomjob.notificationworker.NotificationRequest
+                type: com.ecomjob.notificationworker.model.NotificationRequest
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring:
+          json:
+            add:
+              type:
+                headers: false
     listener:
       missing-topics-fatal: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+  cloud:
+    consul:
+      host: ${CONSUL_HOST:localhost}
+      port: ${CONSUL_PORT:8500}
+      discovery:
+        register: true
+        prefer-ip-address: true
+        instance-id: ${spring.application.name}:${HOSTNAME:${random.value}}:${server.port}
   mail:
     host: ${MAIL_HOST:smtp.gmail.com}
     port: ${MAIL_PORT:587}
-    username: ${MAIL_USERNAME}
-    password: ${MAIL_PASSWORD}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
     properties:
       mail:
         smtp:
@@ -40,11 +63,27 @@ management:
     web:
       exposure:
         include: health,info,prometheus
+  health:
+    mail:
+      enabled: false
   metrics:
     tags:
       application: ${spring.application.name}
+
+jwt:
+  secret: ${JWT_SECRET:4SqKuRjzt20PwkElPWsTA25f/lU4UrIVxXI6ce8PuEzmnqAtqHEJVoeuxprgFtwS}
+  issuer: ${JWT_ISSUER:ecomjob-auth}
+  audience: ${JWT_AUDIENCE:ecomjob-services}
 
 app:
   kafka:
     topics:
       notification: ${KAFKA_NOTIFICATION_TOPIC:notification.send}
+      notification-dlq: ${KAFKA_NOTIFICATION_DLQ_TOPIC:notification.send.dlq}
+    retry:
+      max-attempts: ${KAFKA_NOTIFICATION_RETRY_MAX_ATTEMPTS:3}
+      backoff-ms: ${KAFKA_NOTIFICATION_RETRY_BACKOFF_MS:1000}
+    dlq-reprocess:
+      consumer-group-id: ${KAFKA_NOTIFICATION_DLQ_REPROCESS_GROUP:notification-worker-dlq-reprocessor}
+      batch-size: ${KAFKA_NOTIFICATION_DLQ_REPROCESS_BATCH_SIZE:100}
+      poll-timeout-ms: ${KAFKA_NOTIFICATION_DLQ_REPROCESS_POLL_TIMEOUT_MS:5000}

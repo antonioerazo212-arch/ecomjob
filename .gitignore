@@ -16,6 +16,10 @@ logs/
 .env.*
 !.env.example
 
+# Exlude
+.codex
+*.tgz
+
 # Node
 node_modules/
 npm-debug.log*

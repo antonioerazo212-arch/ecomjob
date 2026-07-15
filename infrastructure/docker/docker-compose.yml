@@ -11,6 +11,8 @@ services:
         - user-service
         - catalog-service
         - notification
+        - notification-worker
+        - consul
         - redis
       environment:
         - SPRING_PROFILES_ACTIVE=${PROFILE_V}
@@ -22,6 +24,9 @@ services:
         - GATEWAY_AUTH_BURST_CAPACITY=10
         - GATEWAY_REFRESH_REPLENISH_RATE=10
         - GATEWAY_REFRESH_BURST_CAPACITY=20
+        - JWT_SECRET=${JWT_SECRET}
+        - JWT_ISSUER=${JWT_ISSUER}
+        - JWT_AUDIENCE=${JWT_AUDIENCE}
 
       networks:
         - app-net
@@ -282,17 +287,29 @@ services:
       context: ../../notification-worker
       dockerfile: Dockerfile
     depends_on:
+      consul:
+        condition: service_healthy
       kafka:
         condition: service_healthy
     environment:
       - SPRING_PROFILES_ACTIVE=${PROFILE_V}
+      - CONSUL_HOST=consul
+      - CONSUL_PORT=8500
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KAFKA_NOTIFICATION_TOPIC=notification.send
+      - KAFKA_NOTIFICATION_DLQ_TOPIC=notification.send.dlq
+      - KAFKA_NOTIFICATION_RETRY_MAX_ATTEMPTS=3
+      - KAFKA_NOTIFICATION_RETRY_BACKOFF_MS=1000
       - KAFKA_CONSUMER_GROUP=notification-worker
       - MAIL_HOST=${MAIL_HOST}
       - MAIL_PORT=${MAIL_PORT}
       - MAIL_USERNAME=${MAIL_USERNAME}
       - MAIL_PASSWORD=${MAIL_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_ISSUER=${JWT_ISSUER}
+      - JWT_AUDIENCE=${JWT_AUDIENCE}
     networks:
       - app-net
   ##################################### KAFKA #################################

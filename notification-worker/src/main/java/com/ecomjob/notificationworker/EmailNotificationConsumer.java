@@ -1,5 +1,6 @@
 package com.ecomjob.notificationworker;
 
+import com.ecomjob.notificationworker.model.NotificationRequest;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 

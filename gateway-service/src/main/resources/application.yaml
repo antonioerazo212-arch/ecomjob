@@ -12,3 +12,8 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+
+jwt:
+  secret: ${JWT_SECRET:4SqKuRjzt20PwkElPWsTA25f/lU4UrIVxXI6ce8PuEzmnqAtqHEJVoeuxprgFtwS}
+  issuer: ${JWT_ISSUER:ecomjob-auth}
+  audience: ${JWT_AUDIENCE:ecomjob-services}
